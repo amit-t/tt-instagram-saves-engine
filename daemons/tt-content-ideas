@@ -5,6 +5,7 @@ script_path=${0:A}
 daemon_name=${script_path:t}
 repo_dir=${script_path:h:h}
 prompt_file="$repo_dir/daemons/tt-content-ideas.prompt.md"
+default_site_dir="/Users/amittiwari/Projects/TinyTrauma/tiny-trauma-v2"
 
 usage() {
   cat <<'EOF'
@@ -15,13 +16,16 @@ Usage:
   tt-content-ideas --setup
   tt-content-ideas --check
   tt-content-ideas --print-instructions
+  tt-content-ideas --site-dir /path/to/tiny-trauma-v2
 
-By default this opens an interactive Codex session rooted at the source repo and
-starts the four-step Instagram Saves to Content Ideas review loop.
+By default this opens an interactive Codex session rooted at the Tiny Trauma v2
+site and calls back to this Instagram saves engine for Notion queue actions.
 
 Options:
   --setup               Run the project setup script before launching Codex.
   --check               Verify local setup and Notion queue access, then exit.
+  --site-dir DIR        Tiny Trauma site workspace. Defaults to current repo-ish
+                        cwd, $TT_CONTENT_SITE_DIR, or the known local v2 path.
   --print-instructions  Print the daemon instructions and exit.
   --no-alt-screen       Pass through to Codex so scrollback is preserved.
   --model MODEL         Pass through to Codex.
@@ -30,14 +34,55 @@ Options:
 EOF
 }
 
-toml_string() {
-  python3 - "$1" <<'PY'
+toml_instructions() {
+  python3 - "$1" "$2" "$3" <<'PY'
 from pathlib import Path
 import json
 import sys
 
-print(json.dumps(Path(sys.argv[1]).read_text(encoding="utf-8")))
+prompt_path = Path(sys.argv[1])
+engine_dir = Path(sys.argv[2])
+site_dir = Path(sys.argv[3])
+
+text = prompt_path.read_text(encoding="utf-8")
+text += f"""
+
+## Runtime paths
+
+- Tiny Trauma v2 workspace: `{site_dir}`
+- Instagram saves engine: `{engine_dir}`
+- Engine Python: `{engine_dir / ".venv/bin/python"}`
+- Engine env: `{engine_dir / ".env"}`
+
+The current working directory is the Tiny Trauma v2 workspace. Use the engine
+paths above for Notion queue commands. Write generated MDX only inside the v2
+workspace.
+"""
+
+print(json.dumps(text))
 PY
+}
+
+looks_like_site_dir() {
+  local dir="$1"
+  [[ -f "$dir/package.json" && -d "$dir/.claude/skills/tiny-trauma-content" ]]
+}
+
+resolve_site_dir() {
+  local candidate="${site_dir_override:-}"
+  if [[ -z "$candidate" && -n "${TT_CONTENT_SITE_DIR:-}" ]]; then
+    candidate="$TT_CONTENT_SITE_DIR"
+  fi
+  if [[ -z "$candidate" ]] && looks_like_site_dir "$PWD"; then
+    candidate="$PWD"
+  fi
+  if [[ -z "$candidate" && -d "$default_site_dir" ]]; then
+    candidate="$default_site_dir"
+  fi
+  if [[ -z "$candidate" ]]; then
+    candidate="$repo_dir"
+  fi
+  print -r -- "${candidate:A}"
 }
 
 ensure_ready() {
@@ -66,7 +111,9 @@ ensure_ready() {
 
 run_setup=false
 check_only=false
-codex_args=(--cd "$repo_dir" --dangerously-bypass-approvals-and-sandbox)
+site_dir_override=""
+effort_override=false
+codex_passthrough=()
 prompt_parts=()
 
 while (( $# > 0 )); do
@@ -83,24 +130,37 @@ while (( $# > 0 )); do
       check_only=true
       shift
       ;;
-    --print-instructions)
-      cat "$prompt_file"
-      exit 0
-      ;;
-    --no-alt-screen)
-      codex_args+=(--no-alt-screen)
-      shift
-      ;;
-    -m|--model|--model=*)
+    --site-dir|--site-dir=*)
       if [[ "$1" == *=* ]]; then
-        codex_args+=("${1%%=*}" "${1#*=}")
+        site_dir_override="${1#*=}"
         shift
       else
         if (( $# < 2 )); then
           print -u2 -r -- "$1 requires a value"
           exit 1
         fi
-        codex_args+=("$1" "$2")
+        site_dir_override="$2"
+        shift 2
+      fi
+      ;;
+    --print-instructions)
+      cat "$prompt_file"
+      exit 0
+      ;;
+    --no-alt-screen)
+      codex_passthrough+=(--no-alt-screen)
+      shift
+      ;;
+    -m|--model|--model=*)
+      if [[ "$1" == *=* ]]; then
+        codex_passthrough+=("${1%%=*}" "${1#*=}")
+        shift
+      else
+        if (( $# < 2 )); then
+          print -u2 -r -- "$1 requires a value"
+          exit 1
+        fi
+        codex_passthrough+=("$1" "$2")
         shift 2
       fi
       ;;
@@ -117,7 +177,8 @@ while (( $# > 0 )); do
         effort=$2
         shift 2
       fi
-      codex_args+=(-c "model_reasoning_effort=\"$effort\"")
+      effort_override=true
+      codex_passthrough+=(-c "model_reasoning_effort=\"$effort\"")
       ;;
     --)
       shift
@@ -136,25 +197,45 @@ if [[ "$run_setup" == true ]]; then
 fi
 
 ensure_ready
+site_dir=$(resolve_site_dir)
+
+if ! looks_like_site_dir "$site_dir"; then
+  print -u2 -r -- "Site workspace does not look like tiny-trauma-v2: $site_dir"
+  print -u2 -r -- "Expected package.json and .claude/skills/tiny-trauma-content/."
+  exit 1
+fi
+
+export TT_CONTENT_ENGINE_DIR="$repo_dir"
+export TT_CONTENT_SITE_DIR="$site_dir"
+export TT_CONTENT_ENGINE_PYTHON="$repo_dir/.venv/bin/python"
+export TT_CONTENT_ENGINE_ENV="$repo_dir/.env"
 
 if [[ "$check_only" == true ]]; then
-  cd "$repo_dir"
-  "$repo_dir/.venv/bin/python" -m tt_ig_saves_sync.ideas_cli --env .env fetch --limit 1 --format json >/dev/null
-  print -r -- "ok: $daemon_name can run from $repo_dir and read the Instagram Saves queue."
+  cd "$site_dir"
+  "$TT_CONTENT_ENGINE_PYTHON" -m tt_ig_saves_sync.ideas_cli --env "$TT_CONTENT_ENGINE_ENV" fetch --limit 1 --format json >/dev/null
+  print -r -- "ok: $daemon_name can run in $site_dir and read the Instagram Saves queue from $repo_dir."
   exit 0
 fi
 
-developer_instructions=$(toml_string "$prompt_file")
+developer_instructions=$(toml_instructions "$prompt_file" "$repo_dir" "$site_dir")
+codex_args=(
+  --cd "$site_dir"
+  --add-dir "$repo_dir"
+  --dangerously-bypass-approvals-and-sandbox
+)
 codex_args+=(
   -c "developer_instructions=$developer_instructions"
-  -c 'model_reasoning_effort="low"'
 )
+if [[ "$effort_override" != true ]]; then
+  codex_args+=(-c 'model_reasoning_effort="low"')
+fi
+codex_args+=("${codex_passthrough[@]}")
 
 if (( ${#prompt_parts[@]} == 0 )); then
   prompt_parts=(
-    "Start the four-step Instagram Saves to Content Ideas review loop. Fetch exactly one unprocessed save first."
+    "Start the Tiny Trauma v2 Instagram save to MDX review loop. Fetch exactly one unprocessed save first."
   )
 fi
 
-cd "$repo_dir"
+cd "$site_dir"
 exec codex "${codex_args[@]}" "${prompt_parts[*]}"

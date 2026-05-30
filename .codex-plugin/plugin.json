@@ -1,7 +1,7 @@
 {
   "name": "tt-content-ideas",
   "version": "0.1.0",
-  "description": "Tiny Trauma Instagram Saves to Content Ideas review workflow.",
+  "description": "Tiny Trauma Instagram Saves to Content Ideas and v2 MDX workflow.",
   "author": {
     "name": "Amit Tiwari"
   },
@@ -15,8 +15,8 @@
   "skills": "./skills/",
   "interface": {
     "displayName": "TT Content Ideas",
-    "shortDescription": "Review Instagram saves into Notion content ideas.",
-    "longDescription": "Syncs selected Instagram saves into Notion, then guides a one-by-one review flow that approves ideas into Content Ideas or drops weak saves.",
+    "shortDescription": "Review Instagram saves into Notion ideas and site MDX.",
+    "longDescription": "Runs from the Tiny Trauma v2 site, calls back to the Instagram saves engine, and guides a one-by-one flow that approves saves into Content Ideas plus draft MDX or marks weak saves dropped.",
     "developerName": "Amit Tiwari",
     "category": "Productivity",
     "capabilities": [
@@ -27,7 +27,7 @@
     "defaultPrompt": [
       "Start the Instagram saves review loop.",
       "Fetch my next unprocessed save.",
-      "Turn this save into a content idea."
+      "Turn this save into a Tiny Trauma MDX draft."
     ],
     "brandColor": "#2563EB"
   }

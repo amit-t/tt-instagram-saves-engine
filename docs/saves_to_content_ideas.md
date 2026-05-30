@@ -2,6 +2,14 @@
 
 Use this when your Instagram saves are already synced into Notion and you want an agent to turn `Status = New` saves into production-ready ideas.
 
+For the Tiny Trauma v2 site workflow, prefer the global daemon:
+
+```zsh
+tt-content-ideas
+```
+
+That opens Codex in the v2 site workspace, reads the v2 skills, calls back to this engine for Notion queue actions, and writes approved drafts to `content/musings/` or `content/shorts/`.
+
 ## 1. Confirm the save is ready
 
 In the `Instagram Saves` database, use saves where:

@@ -137,8 +137,9 @@ Drop a rejected save:
 ## Install the Codex review daemon
 
 This repo is also a local Codex plugin and includes a daemon-style launcher named
-`tt-content-ideas`. The launcher always roots Codex in this directory, even
-when you run it from somewhere else.
+`tt-content-ideas`. The launcher can run from anywhere, but it opens Codex in
+the Tiny Trauma v2 site workspace and calls back to this engine for Notion queue
+actions.
 
 Install the global launcher and personal Codex marketplace entry:
 
@@ -152,7 +153,21 @@ Then run:
 tt-content-ideas
 ```
 
+By default the site workspace is:
+
+```text
+/Users/amittiwari/Projects/TinyTrauma/tiny-trauma-v2
+```
+
+Override it when needed:
+
+```zsh
+TT_CONTENT_SITE_DIR=/path/to/tiny-trauma-v2 tt-content-ideas
+tt-content-ideas --site-dir /path/to/tiny-trauma-v2
+```
+
 The session walks one unprocessed save at a time through four decisions:
 fetch, review, approve/drop/revise/stop, then write the result. Approved saves
-become Content Ideas and are marked `Reviewed`; rejected saves are marked
-`Dropped`.
+become Content Ideas, are marked `Reviewed`, and produce a draft MDX file in
+`tiny-trauma-v2/content/musings/` or `tiny-trauma-v2/content/shorts/`.
+Rejected saves are marked `Dropped`.
