@@ -1,0 +1,34 @@
+{
+  "name": "tt-content-ideas",
+  "version": "0.1.0",
+  "description": "Tiny Trauma Instagram Saves to Content Ideas review workflow.",
+  "author": {
+    "name": "Amit Tiwari"
+  },
+  "license": "UNLICENSED",
+  "keywords": [
+    "instagram",
+    "notion",
+    "content-ideas",
+    "codex-daemon"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "TT Content Ideas",
+    "shortDescription": "Review Instagram saves into Notion content ideas.",
+    "longDescription": "Syncs selected Instagram saves into Notion, then guides a one-by-one review flow that approves ideas into Content Ideas or drops weak saves.",
+    "developerName": "Amit Tiwari",
+    "category": "Productivity",
+    "capabilities": [
+      "Notion",
+      "Interactive",
+      "Automation"
+    ],
+    "defaultPrompt": [
+      "Start the Instagram saves review loop.",
+      "Fetch my next unprocessed save.",
+      "Turn this save into a content idea."
+    ],
+    "brandColor": "#2563EB"
+  }
+}

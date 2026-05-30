@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tt-instagram-saves-engine"
+version = "0.1.0"
+description = "Sync selected Instagram saved collections into Notion and turn saves into content ideas."
+requires-python = ">=3.10"
+dependencies = [
+  "notion-client>=2.2.0",
+  "requests>=2.31",
+]
+
+[project.scripts]
+tt-ig-saves-sync = "tt_ig_saves_sync.sync:main"
+tt-ig-content-ideas = "tt_ig_saves_sync.ideas_cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

@@ -1,0 +1,12 @@
+{
+  "name": "tt-instagram-saves-engine",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Tiny Trauma Instagram Saves to Notion and Content Ideas workflow.",
+  "bin": {
+    "tt-content-ideas": "./daemons/tt-content-ideas"
+  },
+  "scripts": {
+    "install:codex-daemon": "zsh scripts/install_codex_daemon.zsh"
+  }
+}

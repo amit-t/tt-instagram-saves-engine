@@ -1,0 +1,160 @@
+#!/usr/bin/env zsh
+set -euo pipefail
+
+script_path=${0:A}
+daemon_name=${script_path:t}
+repo_dir=${script_path:h:h}
+prompt_file="$repo_dir/daemons/tt-content-ideas.prompt.md"
+
+usage() {
+  cat <<'EOF'
+tt-content-ideas - guided Codex review loop for Tiny Trauma saves
+
+Usage:
+  tt-content-ideas [prompt]
+  tt-content-ideas --setup
+  tt-content-ideas --check
+  tt-content-ideas --print-instructions
+
+By default this opens an interactive Codex session rooted at the source repo and
+starts the four-step Instagram Saves to Content Ideas review loop.
+
+Options:
+  --setup               Run the project setup script before launching Codex.
+  --check               Verify local setup and Notion queue access, then exit.
+  --print-instructions  Print the daemon instructions and exit.
+  --no-alt-screen       Pass through to Codex so scrollback is preserved.
+  --model MODEL         Pass through to Codex.
+  --effort LEVEL        Set model_reasoning_effort for this session.
+  -h, --help            Show this help.
+EOF
+}
+
+toml_string() {
+  python3 - "$1" <<'PY'
+from pathlib import Path
+import json
+import sys
+
+print(json.dumps(Path(sys.argv[1]).read_text(encoding="utf-8")))
+PY
+}
+
+ensure_ready() {
+  if ! (( $+commands[codex] )); then
+    print -u2 -r -- "codex is required. Install and authenticate the Codex CLI first."
+    exit 1
+  fi
+
+  if [[ ! -x "$repo_dir/.venv/bin/python" ]]; then
+    print -r -- "Preparing project environment..."
+    zsh "$repo_dir/scripts/setup.zsh"
+  elif ! "$repo_dir/.venv/bin/python" -c 'import tt_ig_saves_sync' >/dev/null 2>&1; then
+    print -r -- "Installing editable Python package..."
+    "$repo_dir/.venv/bin/python" -m pip install -e "$repo_dir"
+  fi
+
+  if [[ ! -f "$repo_dir/.env" ]]; then
+    if [[ -f "$repo_dir/config.example.env" ]]; then
+      cp "$repo_dir/config.example.env" "$repo_dir/.env"
+      print -u2 -r -- "Created .env from config.example.env."
+    fi
+    print -u2 -r -- "Fill .env with Notion settings before running the review daemon."
+    exit 1
+  fi
+}
+
+run_setup=false
+check_only=false
+codex_args=(--cd "$repo_dir" --dangerously-bypass-approvals-and-sandbox)
+prompt_parts=()
+
+while (( $# > 0 )); do
+  case "$1" in
+    -h|--help)
+      usage
+      exit 0
+      ;;
+    --setup)
+      run_setup=true
+      shift
+      ;;
+    --check)
+      check_only=true
+      shift
+      ;;
+    --print-instructions)
+      cat "$prompt_file"
+      exit 0
+      ;;
+    --no-alt-screen)
+      codex_args+=(--no-alt-screen)
+      shift
+      ;;
+    -m|--model|--model=*)
+      if [[ "$1" == *=* ]]; then
+        codex_args+=("${1%%=*}" "${1#*=}")
+        shift
+      else
+        if (( $# < 2 )); then
+          print -u2 -r -- "$1 requires a value"
+          exit 1
+        fi
+        codex_args+=("$1" "$2")
+        shift 2
+      fi
+      ;;
+    --effort|--effort=*)
+      effort=""
+      if [[ "$1" == *=* ]]; then
+        effort=${1#*=}
+        shift
+      else
+        if (( $# < 2 )); then
+          print -u2 -r -- "$1 requires a value"
+          exit 1
+        fi
+        effort=$2
+        shift 2
+      fi
+      codex_args+=(-c "model_reasoning_effort=\"$effort\"")
+      ;;
+    --)
+      shift
+      prompt_parts+=("$@")
+      break
+      ;;
+    *)
+      prompt_parts+=("$1")
+      shift
+      ;;
+  esac
+done
+
+if [[ "$run_setup" == true ]]; then
+  zsh "$repo_dir/scripts/setup.zsh"
+fi
+
+ensure_ready
+
+if [[ "$check_only" == true ]]; then
+  cd "$repo_dir"
+  "$repo_dir/.venv/bin/python" -m tt_ig_saves_sync.ideas_cli --env .env fetch --limit 1 --format json >/dev/null
+  print -r -- "ok: $daemon_name can run from $repo_dir and read the Instagram Saves queue."
+  exit 0
+fi
+
+developer_instructions=$(toml_string "$prompt_file")
+codex_args+=(
+  -c "developer_instructions=$developer_instructions"
+  -c 'model_reasoning_effort="low"'
+)
+
+if (( ${#prompt_parts[@]} == 0 )); then
+  prompt_parts=(
+    "Start the four-step Instagram Saves to Content Ideas review loop. Fetch exactly one unprocessed save first."
+  )
+fi
+
+cd "$repo_dir"
+exec codex "${codex_args[@]}" "${prompt_parts[*]}"

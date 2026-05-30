@@ -1,0 +1,16 @@
+{
+  "ig_session_id": "your_instagram_sessionid_cookie",
+  "ig_csrftoken": "your_instagram_csrftoken_cookie",
+  "ig_user_id": "your_instagram_ds_user_id_cookie",
+  "notion_token": "ntn_your_notion_integration_token",
+  "notion_database_id": "your_instagram_saves_database_id",
+  "collections_filter": ["Content Ideas", "Inspiration"],
+  "transcription_backend": "local",
+  "transcribe_video": true,
+  "transcription_model": "mlx-community/whisper-small-mlx",
+  "transcription_fallback_models": ["mlx-community/whisper-tiny"],
+  "transcription_max_mb": 150,
+  "transcription_timeout_sec": 600,
+  "backfill_spoken_content": true,
+  "force_retranscribe": false
+}
