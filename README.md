@@ -50,6 +50,32 @@ Optional local video transcription:
 - `transcribe_video`: defaults to `true`.
 - `backfill_spoken_content`: defaults to `true`; reruns can enrich already-synced rows that do not yet have spoken content.
 
+## Install shell aliases
+
+```zsh
+zsh install.zsh
+```
+
+Adds a managed block to `~/.zshrc` (or `$ZDOTDIR/.zshrc`) that sources `scripts/aliases.zsh`. Idempotent — re-run after moving the repo. Then `tt.ig.help` lists everything:
+
+| Alias | Runs | What it does |
+|---|---|---|
+| `tt.ig.setup` | `scripts/setup.zsh` | Creates `.venv`, installs Python deps, checks/installs `ffmpeg` + `uv`, preps MLX Whisper, creates `config.json` |
+| `tt.ig.sync.dry` | sync `--dry-run --verbose` | Previews what a sync would create in Notion without writing anything |
+| `tt.ig.sync` | `tt_ig_saves_sync.sync --env .env` | Syncs configured Instagram saved collections into the `Instagram Saves` Notion database; transcribes reel audio into `Spoken Content` |
+| `tt.ig.fetch` | `ideas_cli fetch --limit 10 --format markdown` | Prints up to 10 `Status = New` saves as markdown for agent review |
+| `tt.ig.approve FILE` | `ideas_cli save-approved FILE` | Writes an approved-ideas JSON batch to the `Content Ideas` database and marks source saves `Reviewed` |
+| `tt.ig.drop PAGE_ID` | `ideas_cli drop-save PAGE_ID` | Marks a source save `Dropped` without creating a content idea |
+| `tt.ig.ideas ...` | raw `ideas_cli` | Any `ideas_cli` subcommand/flags with `--env` preset |
+| `tt.ig.launchd.install` | `scripts/install_launchd.zsh .env` | Installs the twice-daily (9:00/21:00) launchd sync job; override hours with `LAUNCHD_HOURS=8,20` |
+| `tt.ig.launchd.kick` | `launchctl kickstart -k ...` | Runs the launchd sync job immediately |
+| `tt.ig.launchd.status` | `launchctl print ...` | Shows launchd job state, last exit code, schedule |
+| `tt.ig.logs` | `tail -f ...instagram-saves-sync.out.log` | Follows the sync job's log output live |
+| `tt.ig.daemon.install` | `scripts/install_codex_daemon.zsh` | Installs the global `tt-content-ideas` Codex review daemon launcher |
+| `tt.ig.help` | shell function | Prints this cheat sheet in the terminal |
+
+Tests: `zsh tests/install_test.zsh`.
+
 ## Run the sync
 
 Dry run first:
