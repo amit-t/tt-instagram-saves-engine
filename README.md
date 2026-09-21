@@ -56,7 +56,7 @@ Optional local video transcription:
 zsh install.zsh
 ```
 
-Adds a managed block to `~/.zshrc` (or `$ZDOTDIR/.zshrc`) that sources `scripts/aliases.zsh`. Idempotent — re-run after moving the repo. Then `tt.ig.help` lists everything:
+Adds a managed block to `~/.zshrc` (or `$ZDOTDIR/.zshrc`) that sources `scripts/aliases.zsh`, guarded with `[[ -r ... ]]` so a synced `.zshrc` still loads on machines without this checkout. Idempotent — re-run after moving the repo. Then `tt.ig.help` lists everything:
 
 | Alias | Runs | What it does |
 |---|---|---|

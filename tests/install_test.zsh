@@ -47,6 +47,13 @@ print -r -- "export KEEP_ME=1" >> "$tmp_home/.zshrc"
 ZDOTDIR=$tmp_home zsh "$engine_dir/install.zsh" > /dev/null
 check "existing zshrc content preserved" "grep -q KEEP_ME '$tmp_home/.zshrc'"
 
+# 7. Written block is guarded — zshrc still sources cleanly when the
+#    engine checkout is absent (other machines).
+check "written block is readability-guarded" "grep -q '\\[\\[ -r' '$tmp_home/.zshrc'"
+guarded=$(sed "s|$engine_dir|/nonexistent/engine-dir|g" "$tmp_home/.zshrc")
+out=$(print -r -- "$guarded" | zsh -s 2>&1; print -r -- "rc=$?")
+check "zshrc sources cleanly without checkout" "[[ ${(q)out} == *rc=0* && ${(q)out} != *'no such file'* ]]"
+
 if (( fails > 0 )); then
   print -r -- "$fails test(s) failed"
   exit 1

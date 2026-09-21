@@ -22,7 +22,10 @@ fi
 
 {
   print -r -- "$marker_start"
-  print -r -- "source \"$engine_dir/scripts/aliases.zsh\""
+  print -r -- "# Guarded: this checkout does not exist on every machine."
+  print -r -- "if [[ -r \"$engine_dir/scripts/aliases.zsh\" ]]; then"
+  print -r -- "  source \"$engine_dir/scripts/aliases.zsh\""
+  print -r -- "fi"
   print -r -- "$marker_end"
 } >> "$zshrc"
 
